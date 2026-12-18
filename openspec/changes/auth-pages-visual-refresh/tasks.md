@@ -32,7 +32,7 @@
 ## 4. 验证
 
 - [x] 4.1 `npx tsc --noEmit` 0 新增 error
-- [ ] 4.2 `npm run smoke:auth` 通过（mock 逻辑零影响）
+- [x] 4.2 `npm run smoke:auth` 通过（mock 逻辑零影响）
 - [ ] 4.3 `npm run dev` 启动 frontend → 访问 `/login`、`/register`、`/verify-email` 视觉确认
 - [ ] 4.4 走完整 register → verify → login → me 流程，确认功能不破
 - [ ] 4.5 Tab 走完整表单，确认 focus ring 可见
