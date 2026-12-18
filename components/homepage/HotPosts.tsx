@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { useHotPosts } from '@/hooks/useHotPosts';
-import { formatRelativeTime } from '@/lib/utils/time';
+import { RelativeTime } from '@/components/common/RelativeTime';
 import { getCityColor } from '@/config/city';
 import type { HotPostItem } from '@/types/homepage';
 
@@ -145,7 +145,7 @@ function FeaturedPostCard({ post }: { post: HotPostItem }) {
         <div className="flex items-center gap-3 text-sm text-white/80">
           <span>by {post.author.nickname}</span>
           <span>·</span>
-          <span>{formatRelativeTime(post.created_at)}</span>
+          <span><RelativeTime iso={post.created_at} /></span>
           <span>·</span>
           <span>❤️ {post.upvote_count.toLocaleString()}</span>
         </div>
@@ -179,7 +179,7 @@ function SmallPostCard({ post, compact = false }: { post: HotPostItem; compact?:
         <div className="flex items-center gap-2 text-xs text-white/70">
           <span>❤️ {post.upvote_count.toLocaleString()}</span>
           <span>·</span>
-          <span>{formatRelativeTime(post.created_at)}</span>
+          <span><RelativeTime iso={post.created_at} /></span>
         </div>
       </div>
     </Link>
@@ -198,7 +198,7 @@ function SectionHeader() {
         </p>
       </div>
       <Link
-        href="/community"
+        href="/community/new"
         className="hidden sm:inline-flex items-center gap-1 text-sm font-medium text-brand-primary hover:gap-2 transition-all"
       >
         <span>View all</span>

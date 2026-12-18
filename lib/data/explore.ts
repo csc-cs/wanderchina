@@ -6,6 +6,16 @@ import type {
 import type { ExploreCategoryId } from '@/config/explore';
 import { cnToEnCategory } from '@/lib/utils/format';
 
+// ── Hydration-safe fallbacks (formerly Math.random()) ────────────────────────
+// All fallbacks are deterministic so SSR and CSR produce identical ExploreItems
+// — previously each module evaluation produced different values and React
+// threw "Text content does not match server-rendered HTML" on hydration.
+const FALLBACK_RATING = 4.7;
+const FALLBACK_REVIEW_COUNT_BASE = 500;
+const FALLBACK_LOVED_BY_DIVISOR = 10;
+const FALLBACK_COUNTRY = 'USA';
+const FALLBACK_ENGLISH_GUIDE = true;
+
 export function mergeExploreItems(
   hotPosts: HotPostItem[],
   hotSpots: HotSpotItem[],
@@ -39,11 +49,11 @@ export function mergeExploreItems(
       category: s.category ?? 'history',
       duration: s.recommended_duration,
       price_cny: s.price_cny ?? (s.ticket_price ? 45 : undefined),
-      rating: s.rating ?? 4.5 + Math.random() * 0.5,
-      review_count: s.review_count ?? Math.floor(500 + Math.random() * 1500),
-      loved_by_count: s.loved_by_count ?? Math.floor(s.view_count / 10),
-      loved_by_country: s.loved_by_country ?? 'USA',
-      english_guide: s.english_guide ?? Math.random() > 0.5,
+      rating: s.rating ?? FALLBACK_RATING,
+      review_count: s.review_count ?? FALLBACK_REVIEW_COUNT_BASE,
+      loved_by_count: s.loved_by_count ?? Math.floor(s.view_count / FALLBACK_LOVED_BY_DIVISOR),
+      loved_by_country: s.loved_by_country ?? FALLBACK_COUNTRY,
+      english_guide: s.english_guide ?? FALLBACK_ENGLISH_GUIDE,
     }));
 
   return [...spotItems, ...postItems].sort((a, b) => b.loved_by_count - a.loved_by_count);

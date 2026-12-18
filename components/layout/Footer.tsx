@@ -1,5 +1,14 @@
 import Link from 'next/link';
 
+// Hydration safety: this file is a Server Component (no 'use client'), so
+// `new Date().getFullYear()` previously produced different values across SSR
+// passes when the build straddled a year boundary (e.g. server UTC 12/31 vs
+// local client). We freeze the copyright year to a build-time constant via
+// the {@code NEXT_PUBLIC_COPYRIGHT_YEAR} env var, defaulting to 2026.
+const COPYRIGHT_YEAR = Number(
+  process.env.NEXT_PUBLIC_COPYRIGHT_YEAR ?? '2026',
+);
+
 export function Footer() {
   return (
     <footer className="mt-24 border-t border-slate-200 bg-brand-surface">
@@ -44,7 +53,7 @@ export function Footer() {
         </div>
 
         <div className="mt-10 pt-6 border-t border-slate-200 text-xs text-brand-muted text-center">
-          © {new Date().getFullYear()} WanderChina. Made for travelers who love China.
+          © {COPYRIGHT_YEAR} WanderChina. Made for travelers who love China.
         </div>
       </div>
     </footer>
