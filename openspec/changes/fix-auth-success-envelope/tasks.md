@@ -16,14 +16,14 @@
 - [x] 1.2 读 [`backend/src/main/java/com/wanderchina/auth/web/MeController.java`](../../backend/src/main/java/com/wanderchina/auth/web/MeController.java) 确认 1 个 success 方法签名
 - [x] 1.3 读 [`backend/src/main/java/com/wanderchina/auth/dto/ApiResult.java`](../../backend/src/main/java/com/wanderchina/auth/dto/ApiResult.java) 确认 `ApiResult.ok(data, traceId)` factory 存在
 - [x] 1.4 读 [`backend/src/main/java/com/wanderchina/auth/exception/GlobalExceptionHandler.java`](../../backend/src/main/java/com/wanderchina/auth/exception/GlobalExceptionHandler.java) 拿到 UUID fallback 模板
-- [ ] 1.5 `AuthController.java` import 加 `com.wanderchina.auth.dto.ApiResult` + `java.util.UUID`
-- [ ] 1.6 `AuthController.java` `register` 方法 `return data;` → `return ApiResult.ok(data, traceId);`
-- [ ] 1.7 `AuthController.java` `verifyEmail` 方法同上
-- [ ] 1.8 `AuthController.java` `login` 方法同上
-- [ ] 1.9 `AuthController.java` `currentTraceId()` 加 UUID fallback（仿 GlobalExceptionHandler）
-- [ ] 1.10 `MeController.java` import 加 `com.wanderchina.auth.dto.ApiResult` + `java.util.UUID`
-- [ ] 1.11 `MeController.java` `me()` 方法 `return data;` → `return ApiResult.ok(data, traceId);`
-- [ ] 1.12 `MeController.java` `currentTraceId()` 加 UUID fallback
+- [x] 1.5 `AuthController.java` import 加 `com.wanderchina.auth.dto.ApiResult` + `java.util.UUID`
+- [x] 1.6 `AuthController.java` `register` 方法 `return data;` → `return ApiResult.ok(data, traceId);`
+- [x] 1.7 `AuthController.java` `verifyEmail` 方法同上
+- [x] 1.8 `AuthController.java` `login` 方法同上
+- [x] 1.9 `AuthController.java` `currentTraceId()` 加 UUID fallback（仿 GlobalExceptionHandler）
+- [x] 1.10 `MeController.java` import 加 `com.wanderchina.auth.dto.ApiResult` + `java.util.UUID`
+- [x] 1.11 `MeController.java` `me()` 方法 `return data;` → `return ApiResult.ok(data, traceId);`
+- [x] 1.12 `MeController.java` `currentTraceId()` 加 UUID fallback
 
 ## 2. 重建后端 + 重启容器
 
@@ -55,12 +55,12 @@
 
 ## 6. 前端零修改确认
 
-- [ ] 6.1 `git diff --stat HEAD -- app lib components types` 输出空（确认前端未改）
+- [x] 6.1 `git diff --stat HEAD -- app lib components types` 输出空（确认前端未改）
 - [ ] 6.2 （可选）`npm run dev` 走 register → verify → login → me，AuthProvider.user 应有值；`signIn(res.body.data.user)` 真正生效
 
 ## 7. 归档
 
-- [ ] 7.1 把 `openspec/changes/fix-auth-success-envelope/specs/fix-auth-success-envelope/spec.md` 复制到 `openspec/specs/fix-auth-success-envelope/spec.md`（项目惯例，spec apply）
+- [x] 7.1 把 `openspec/changes/fix-auth-success-envelope/specs/fix-auth-success-envelope/spec.md` 复制到 `openspec/specs/fix-auth-success-envelope/spec.md`（项目惯例，spec apply）
 - [ ] 7.2 commit（精确路径，禁止 `git add .`）：
   ```bash
   git add openspec/changes/fix-auth-success-envelope/ \

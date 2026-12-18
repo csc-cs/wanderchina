@@ -31,7 +31,7 @@
 
 ## 4. 验证
 
-- [ ] 4.1 `npx tsc --noEmit` 0 新增 error
+- [x] 4.1 `npx tsc --noEmit` 0 新增 error
 - [ ] 4.2 `npm run smoke:auth` 通过（mock 逻辑零影响）
 - [ ] 4.3 `npm run dev` 启动 frontend → 访问 `/login`、`/register`、`/verify-email` 视觉确认
 - [ ] 4.4 走完整 register → verify → login → me 流程，确认功能不破
@@ -40,8 +40,8 @@
 
 ## 5. 归档
 
-- [ ] 5.1 `openspec/changes/auth-pages-visual-refresh/specs/auth-pages-visual-refresh/spec.md` 复制到 `openspec/specs/auth-pages-visual-refresh/spec.md`
-- [ ] 5.2 commit（精确路径，禁止 `git add .`）：
+- [x] 5.1 `openspec/changes/auth-pages-visual-refresh/specs/auth-pages-visual-refresh/spec.md` 复制到 `openspec/specs/auth-pages-visual-refresh/spec.md`
+- [x] 5.2 commit（精确路径，禁止 `git add .`）：
   ```bash
   git add openspec/changes/auth-pages-visual-refresh/ \
           openspec/specs/auth-pages-visual-refresh/ \
@@ -70,7 +70,7 @@
   - motion-reduce:animate-none enforced across all new components
   - lucide-react: +4 icons (Mail/KeyRound/Sparkles/CheckCircle2)"
   ```
-- [ ] 5.3 不归档 change 目录——保留作为历史（项目惯例）
+- [x] 5.3 不归档 change 目录——保留作为历史（项目惯例）
 
 ---
 

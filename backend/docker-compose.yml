@@ -1,0 +1,67 @@
+# docker-compose.yml — local dev stack
+# ────────────────────────────────────────────────────────────────────────────
+# Starts PostgreSQL + Redis alongside the backend. Run with:
+#   docker compose up -d postgres redis
+# (backend itself is run via `mvn spring-boot:run` to enable dev profile)
+#
+# To run everything including backend:
+#   docker compose up -d
+# ────────────────────────────────────────────────────────────────────────────
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: wanderchina-postgres
+    environment:
+      POSTGRES_DB: wanderchina
+      POSTGRES_USER: wanderchina
+      POSTGRES_PASSWORD: wanderchina_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wanderchina -d wanderchina"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: wanderchina-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: .
+    container_name: wanderchina-backend
+    profiles: ["backend"]   # opt-in: `docker compose --profile backend up`
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/wanderchina
+      SPRING_DATASOURCE_USERNAME: wanderchina
+      SPRING_DATASOURCE_PASSWORD: wanderchina_dev
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      # Dev secret ≥ 32 bytes (256 bits). Override in prod via K8s Secret.
+      JWT_SECRET: dev-secret-do-not-use-in-production-must-be-at-least-256-bits-long-xxxxxxxxxxxx
+      COOKIE_SECURE: "false"
+    ports:
+      - "8080:8080"
+
+volumes:
+  postgres_data:
+  redis_data:

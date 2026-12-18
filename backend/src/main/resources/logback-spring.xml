@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Logback configuration (Spring Boot friendly).
+
+  Every log line is prefixed with the current traceId from MDC, so operators
+  can grep one request's logs across all components.
+
+  Profiles:
+    - default / dev / staging: human-readable pattern to stdout
+    - prod: JSON appender (logstash-friendly) so the log shipper can pick it up
+-->
+<configuration scan="false">
+
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+
+    <!-- Console pattern: timestamp, level, [traceId], thread, logger, message -->
+    <property name="CONSOLE_PATTERN"
+              value="%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%X{traceId:-}] %15.15t %-40.40logger{39} : %msg%n%wEx"/>
+
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>${CONSOLE_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <!-- JSON appender used in prod profile -->
+    <appender name="JSON" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+            <customFields>{"app":"wanderchina-auth","service":"backend"}</customFields>
+            <includeMdcKeyName>traceId</includeMdcKeyName>
+        </encoder>
+    </appender>
+
+    <springProfile name="prod">
+        <root level="INFO">
+            <appender-ref ref="JSON"/>
+        </root>
+    </springProfile>
+
+    <springProfile name="!prod">
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+        </root>
+        <!-- Tame noisy 3rd party libraries -->
+        <logger name="org.springframework.web" level="INFO"/>
+        <logger name="org.hibernate" level="WARN"/>
+        <logger name="com.zaxxer.hikari" level="WARN"/>
+        <logger name="org.flywaydb" level="INFO"/>
+    </springProfile>
+
+    <!-- Package-level tuning -->
+    <logger name="com.wanderchina.auth" level="INFO"/>
+    <logger name="com.wanderchina.auth.security" level="INFO"/>
+    <logger name="com.wanderchina.auth.exception" level="INFO"/>
+    <logger name="com.wanderchina.auth.observability" level="INFO"/>
+
+</configuration>
