@@ -39,9 +39,9 @@ public class RateLimitService {
     private static final Logger log = LoggerFactory.getLogger(RateLimitService.class);
 
     /**
-     * 6 buckets per spec §R7. Hard-coded constants (per spec §R8-S1).
-     * Outer key is operation ("register" / "verify-email" / "login"),
-     * inner map is BucketType → BucketConfig.
+     * Buckets per spec §R7. Hard-coded constants (per spec §R8-S1).
+     * Outer key is operation ("register" / "verify-email" / "login" /
+     * "posts-write"), inner map is BucketType → BucketConfig.
      */
     public static final Map<String, Map<BucketType, BucketConfig>> BUCKETS = Map.of(
         "register", Map.of(
@@ -55,10 +55,16 @@ public class RateLimitService {
         "login", Map.of(
             BucketType.IP,    new BucketConfig(10, Duration.ofMinutes(1)),
             BucketType.EMAIL, new BucketConfig(20, Duration.ofHours(1))
+        ),
+        // posts-backend spec §Requirement: 写限流 — 10 writes per 60s per user.
+        // POST /api/posts and PATCH /api/posts/:id share this one bucket.
+        "posts-write", Map.of(
+            BucketType.USER, new BucketConfig(10, Duration.ofMinutes(1))
         )
     );
 
-    private static final String KEY_PREFIX = "auth:rl";
+    /** Shared by the auth and posts modules — the op name separates them. */
+    private static final String KEY_PREFIX = "rl";
 
     private final StringRedisTemplate redis;
     private final JdbcTemplate jdbc;

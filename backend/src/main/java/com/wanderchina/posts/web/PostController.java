@@ -1,7 +1,11 @@
 package com.wanderchina.posts.web;
 
 import com.wanderchina.auth.dto.ApiResult;
+import com.wanderchina.auth.exception.RateLimitedException;
 import com.wanderchina.auth.exception.UnauthorizedException;
+import com.wanderchina.auth.service.BucketType;
+import com.wanderchina.auth.service.RateLimitResult;
+import com.wanderchina.auth.service.RateLimitService;
 import com.wanderchina.posts.domain.Comment;
 import com.wanderchina.posts.dto.CommentPage;
 import com.wanderchina.posts.dto.CommentVO;
@@ -74,15 +78,18 @@ public class PostController {
     private final CommentService commentService;
     private final VoteService voteService;
     private final FavoriteService favoriteService;
+    private final RateLimitService rateLimitService;
 
     public PostController(PostService postService,
                           CommentService commentService,
                           VoteService voteService,
-                          FavoriteService favoriteService) {
+                          FavoriteService favoriteService,
+                          RateLimitService rateLimitService) {
         this.postService = postService;
         this.commentService = commentService;
         this.voteService = voteService;
         this.favoriteService = favoriteService;
+        this.rateLimitService = rateLimitService;
     }
 
     // ── POST /api/posts ─────────────────────────────────────────────────────
@@ -92,6 +99,7 @@ public class PostController {
     public ApiResult<PostVO> create(@Valid @RequestBody CreatePostRequest req) {
         String traceId = currentTraceId();
         Long userId = currentUserId(traceId);
+        enforceWriteRateLimit(userId);
         PostVO vo = postService.create(req, userId, traceId);
         return ApiResult.ok(vo, traceId);
     }
@@ -129,7 +137,21 @@ public class PostController {
                                     @Valid @RequestBody UpdatePostRequest req) {
         String traceId = currentTraceId();
         Long userId = currentUserId(traceId);
+        enforceWriteRateLimit(userId);
         return ApiResult.ok(postService.update(id, req, userId, traceId), traceId);
+    }
+
+    /**
+     * posts-backend spec §Requirement: 写限流 — 10 writes per 60s per user
+     * across POST /api/posts and PATCH /api/posts/:id. Exceeding it yields
+     * 429 with a Retry-After header (handled by GlobalExceptionHandler).
+     */
+    private void enforceWriteRateLimit(Long userId) {
+        RateLimitResult r = rateLimitService.check(
+            "posts-write", BucketType.USER, String.valueOf(userId));
+        if (!r.allowed()) {
+            throw new RateLimitedException("user", r.retryAfterMs());
+        }
     }
 
     // ── DELETE /api/posts/:id ───────────────────────────────────────────────
