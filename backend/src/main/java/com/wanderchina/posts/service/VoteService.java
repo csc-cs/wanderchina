@@ -43,7 +43,12 @@ public class VoteService {
             PostVote v = em.find(PostVote.class, existing.get().getId(),
                     LockModeType.PESSIMISTIC_WRITE);
             if (v.getVoteType() == requested) {
-                v.softDelete();           // cancel
+                // Hard delete, not softDelete(): post_votes carries
+                // UNIQUE(post_id, user_id), so a soft-deleted row would keep
+                // holding that key and the next vote on the same post would
+                // fail with a unique-constraint violation. A vote is state,
+                // not history — there is nothing to keep.
+                em.remove(v);
             } else {
                 v.setVoteType(requested);  // switch
             }

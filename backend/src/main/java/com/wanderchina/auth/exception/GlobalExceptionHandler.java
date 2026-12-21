@@ -10,9 +10,12 @@ import org.slf4j.MDC;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
  * Global exception → API response mapping per spec §Requirement: ApiResult
@@ -53,6 +56,35 @@ public class GlobalExceptionHandler {
         return ResponseEntity
             .status(HttpStatus.BAD_REQUEST)
             .body(ApiResult.error(400, message, traceId));
+    }
+
+    // ─── 400 — malformed request body / path variable ──────────────────────
+    /**
+     * The body could not be parsed as JSON (truncated payload, wrong
+     * encoding, malformed syntax). Per api-conventions §2 this is a client
+     * error → 400, not a 500.
+     */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiResult<Object>> handleUnreadableBody(HttpMessageNotReadableException ex) {
+        String traceId = currentTraceId();
+        log.warn("[400] unreadable request body: {}", ex.getMostSpecificCause().getMessage());
+        return ResponseEntity
+            .status(HttpStatus.BAD_REQUEST)
+            .body(ApiResult.error(400, "malformed request body", traceId));
+    }
+
+    /**
+     * A path variable or request parameter did not match its declared type —
+     * e.g. {@code GET /api/posts/abc} where the id is a Long. Also a client
+     * error → 400.
+     */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiResult<Object>> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        String traceId = currentTraceId();
+        log.warn("[400] type mismatch on '{}': {}", ex.getName(), ex.getValue());
+        return ResponseEntity
+            .status(HttpStatus.BAD_REQUEST)
+            .body(ApiResult.error(400, "invalid value for " + ex.getName(), traceId));
     }
 
     // ─── 401 — byte-identical anti-enumeration ───────────────────────────────
@@ -120,6 +152,21 @@ public class GlobalExceptionHandler {
         return ResponseEntity
             .status(HttpStatus.NOT_FOUND)
             .body(ApiResult.error(404, ex.getMessage(), traceId));
+    }
+
+    /**
+     * No handler matched the request path. Spring 6 raises this when a path
+     * that looks like a static resource is not one — e.g. {@code GET /api/posts/}
+     * with a trailing slash and nothing after it. It is a missing resource →
+     * 404, and it must NOT fall through to the catch-all 500 handler.
+     */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ApiResult<Object>> handleNoResource(NoResourceFoundException ex) {
+        String traceId = currentTraceId();
+        log.warn("[404] no route for {} {}", ex.getHttpMethod(), ex.getResourcePath());
+        return ResponseEntity
+            .status(HttpStatus.NOT_FOUND)
+            .body(ApiResult.error(404, "not found", traceId));
     }
 
     // ─── 403 — authenticated but not allowed (author-only writes) ────────────

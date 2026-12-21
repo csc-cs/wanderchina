@@ -48,7 +48,12 @@ public class FavoriteService {
         if (existing.isPresent()) {
             PostFavorite f = em.find(PostFavorite.class, existing.get().getId(),
                     LockModeType.PESSIMISTIC_WRITE);
-            f.softDelete();
+            // Hard delete, not softDelete(): post_favorites carries
+            // UNIQUE(post_id, user_id), so a soft-deleted row would keep
+            // holding that key and the next favorite on the same post would
+            // fail with a unique-constraint violation. A favorite is state,
+            // not history — there is nothing to keep.
+            em.remove(f);
             favorited = false;
         } else {
             PostFavorite f = new PostFavorite();
