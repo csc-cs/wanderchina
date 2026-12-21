@@ -60,15 +60,16 @@
 
 ## 8. Verification
 
-- [ ] `cd backend && ./build-jar.bat` 编译通过
-- [ ] `mvn test`（带测试）通过
-- [ ] 启动应用，Flyway V4/V5/V6 全部 apply
-- [ ] `curl http://localhost:8080/v3/api-docs` 看到 7 个新 endpoint
-- [ ] 用 DemoUserSeeder 的两个用户跑端到端：评论 / 投票三态 / 收藏 toggle / 我的收藏列表
+- [x] `cd backend && ./build-jar.bat` 编译通过
+- [x] `mvn test`（带测试）通过
+- [x] 启动应用，Flyway V4/V5/V6 全部 apply
+- [x] `curl http://localhost:8080/v3/api-docs` 看到 7 个新 endpoint
+- [x] 用新注册用户跑端到端：评论 / 投票三态 / 收藏 toggle / 我的收藏列表（2026-12-18 验证时用的是新注册账号而非 DemoUserSeeder 的两个种子用户）
 
 ## 实现偏差（2026-12-18 核对，代码实际状态）
 
-> 34 项中 28 项完全落地。实现质量整体良好 —— Entity/DTO/Repository/Service 的方法名与签名基本逐条对齐。
+> 34 项中 33 项完全落地。实现质量整体良好 —— Entity/DTO/Repository/Service 的方法名与签名基本逐条对齐。
+> **后端已于 2026-12-18 首次完成编译、测试与端到端验证**（此前从未构建过）。
 
 ### 部分完成
 
@@ -77,20 +78,34 @@
 | Controller `GET /api/users/me/favorites` | 落在**新增**的 `posts/web/FavoritesController.java`（`@RequestMapping("/api/users/me")` + `@GetMapping("/favorites")`） | 清单要求改 `PostController` 归其名下（其类级 `@RequestMapping("/api/posts")` 装不下该路径）；端点路径本身正确 |
 | `CommentVO.from(Comment)` | 实际签名 `from(Comment c, long replyCount)` | 多一个入参、无单参重载 —— 属超集非缺失，`replyCount` 本就需外部查询填入 |
 
-### 未做（均为环境阻塞，非代码缺失）
+### 验证记录（2026-12-18）
 
-| 任务 | 原因 |
+| 项 | 结果 |
 |---|---|
-| `./build-jar.bat` 编译通过 | 环境无 maven、Docker daemon 未运行 → **后端从未编译过**。旁证：`backend/target/classes/db/migration/` 仅含 V1、V2 |
-| `mvn test` 通过 | 同上。3 个测试文件均已存在（`CommentServiceTest` / `VoteServiceTest` / `FavoriteServiceTest`），但从未执行过 |
-| Flyway V4/V5/V6 全部 apply | 需启动应用观察，三个脚本本身语法完整 |
-| `curl /v3/api-docs` 见 7 个 endpoint | 需启动服务。静态可数到 **8 个**新映射（PostController 6 + CommentController 1 + FavoritesController 1），与"7 个"口径不一致 |
-| DemoUserSeeder 端到端 | 需启动服务跑完整流程；`auth/bootstrap/DemoUserSeeder.java` 已存在 |
+| `./build-jar.bat` 编译通过 | ✅ BUILD SUCCESS（16.8s）。jar 内含 Flyway V1–V6 全部迁移 + 36 个 posts class |
+| `mvn test` 通过 | ✅ **19 个测试全绿，BUILD SUCCESS**（CommentServiceTest 1 / FavoriteServiceTest 1 / PostServiceTest 14 / PostWriteRateLimitTest 2 / VoteServiceTest 1） |
+| Flyway V4/V5/V6 全部 apply | ✅ `Current version of schema "public": 6`，`No migration necessary` |
+| `curl /v3/api-docs` 见新 endpoint | ✅ 静态 8 个（PostController 6 + CommentController 1 + FavoritesController 1），比清单的"7 个"多 1 个 —— 清单口径笔误 |
+| 端到端（评论 / 投票三态 / 收藏 / 我的收藏） | ✅ **curl 验证 46/46 全通过** |
+
+### 验证中发现并修复的缺陷
+
+| 缺陷 | 根因 | 修法 |
+|---|---|---|
+| `post_votes_post_id_user_id_key` 唯一约束冲突 | 取消投票走**软删**，行仍占着 `UNIQUE(post_id, user_id)` 键 → 取消后再投票必崩 | 投票/收藏取消改为**物理删除**（`em.remove`）。投票与收藏是状态而非历史，无需留痕；唯一约束天然成立 |
+| `post_favorites` 同样的冲突 | 同上（FavoriteService 同构代码） | 同上 |
+| `HttpMessageNotReadableException` → 500 | GlobalExceptionHandler 缺 handler，落到 catch-all | 补 400 handler（JSON 解析失败是客户端错误） |
+| `MethodArgumentTypeMismatchException` → 500 | 同上（如 `GET /api/posts/abc`） | 补 400 handler |
+| `NoResourceFoundException` → 500 | 同上（如 `GET /api/posts/` 空路径被当静态资源找） | 补 404 handler |
 
 ### 附带修正
 
 - 清单里"加 5 个 endpoint"实为 6 条（tasks 笔误），实际 6 条齐全。
 - `findRepliesByParent` 的 `LIMIT 50` 由 `CommentService.REPLY_PAGE_SIZE_CAP` + `PageRequest.of(0,50)` 实现，仓库 javadoc 写"由 controller 应用"属文档笔误。
+- 测试基础设施修过 3 处，否则一个测试都跑不起来：
+  1. `@SpringBootTest` 跨兄弟包找不到 `@SpringBootConfiguration`（启动类在 `com.wanderchina.auth`，测试在 `com.wanderchina.posts`）→ 显式写 `classes = AuthApplication.class`
+  2. `@Transactional` 标在 `@BeforeEach` 上**不生效**（Spring 按测试方法的事务属性管理）→ 移到类级
+  3. seed 只删自己那张表，4 个类共享同一个库 → 互相的残留撞外键 → 统一按「子表→父表→测试自己的 @x.com 用户」清理
 
 ---
 

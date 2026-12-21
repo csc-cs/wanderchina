@@ -47,11 +47,11 @@ spec 扩展 6 个交互字段（`upCount` / `downCount` / `commentCount` /
 
 ### Requirement: 评论发布
 
-`POST /api/posts/{postId}/comments` 必须支持发布顶层评论与回复。
+`POST /api/posts/{postId}/comments` MUST 支持发布顶层评论与回复。
 请求体 `{ content: string, parentCommentId: number | null }`：
 
 - `parentCommentId` 为 null → 顶层评论
-- `parentCommentId` 非 null → 该 commentId 必须是同一个 `postId` 下的
+- `parentCommentId` 非 null → 该 commentId MUST 是同一个 `postId` 下的
   现有有效评论；否则 400
 - `content` 必填，1–2000 字符（`@NotBlank` + `@Size(max=2000)`），超长 400
 - 缺 JWT → 401（anti-enumeration envelope）
@@ -104,7 +104,7 @@ spec 扩展 6 个交互字段（`upCount` / `downCount` / `commentCount` /
 
 ### Requirement: 评论查询
 
-评论查询走两个分层 endpoint：
+评论查询 MUST 走两个分层 endpoint：
 
 - `GET /api/posts/{postId}/comments?page=1&pageSize=20` →
   顶层评论分页（`parent_comment_id IS NULL`），
@@ -145,7 +145,7 @@ spec 扩展 6 个交互字段（`upCount` / `downCount` / `commentCount` /
 
 ### Requirement: 评论软删
 
-`DELETE /api/comments/{id}` 由评论作者软删（写 `deleted_at`）。
+`DELETE /api/comments/{id}` MUST 由评论作者软删（写 `deleted_at`）。
 
 - 缺 JWT → 401
 - 评论非作者 → 403
@@ -171,7 +171,7 @@ spec 扩展 6 个交互字段（`upCount` / `downCount` / `commentCount` /
 
 ### Requirement: 投票
 
-`POST /api/posts/{postId}/vote` 一人一票（`UNIQUE (post_id, user_id)` 在 `post_votes` 表）。
+`POST /api/posts/{postId}/vote` MUST 一人一票（`UNIQUE (post_id, user_id)` 在 `post_votes` 表）。
 请求体 `{ voteType: 'up' | 'down' }`：
 
 | 当前状态 | 操作 | 行为 |
@@ -227,7 +227,7 @@ spec 扩展 6 个交互字段（`upCount` / `downCount` / `commentCount` /
 
 ### Requirement: 投票统计
 
-`GET /api/posts/{postId}/votes` 返回当前帖子的投票计数与当前用户已投票类型（匿名时 `userVote === null`）。
+`GET /api/posts/{postId}/votes` MUST 返回当前帖子的投票计数与当前用户已投票类型（匿名时 `userVote === null`）。
 
 - 匿名可读（published 帖子）
 - draft 帖子投票统计：作者可读，其他人 401
@@ -248,7 +248,7 @@ spec 扩展 6 个交互字段（`upCount` / `downCount` / `commentCount` /
 
 ### Requirement: 收藏 toggle
 
-`POST /api/posts/{postId}/favorite` 在当前用户与帖子之间切换收藏关系：
+`POST /api/posts/{postId}/favorite` MUST 在当前用户与帖子之间切换收藏关系：
 
 - 不存在 → 创建 + 返回 `{ favorited: true, favoriteCount: <new> }`
 - 已收藏 → 软删（写 `deleted_at`） + 返回 `{ favorited: false, favoriteCount: <new> }`
@@ -277,7 +277,7 @@ spec 扩展 6 个交互字段（`upCount` / `downCount` / `commentCount` /
 
 ### Requirement: 我的收藏列表
 
-`GET /api/users/me/favorites?page=1&pageSize=20` 返回当前用户收藏的帖子列表（按 `post_favorites.created_at DESC`）：
+`GET /api/users/me/favorites?page=1&pageSize=20` MUST 返回当前用户收藏的帖子列表（按 `post_favorites.created_at DESC`）：
 
 - 缺 JWT → 401
 - 分页参数非法（`page<1`、`pageSize>100`、`pageSize<1`）→ 400
@@ -304,7 +304,7 @@ spec 扩展 6 个交互字段（`upCount` / `downCount` / `commentCount` /
 
 ### Requirement: 帖子详情合并交互字段
 
-修改 `posts-backend` 的 `GET /api/posts/{id}` 响应：
+系统 MUST 修改 `posts-backend` 的 `GET /api/posts/{id}` 响应：
 `PostVO` 在原有字段基础上新增 6 个字段：
 
 - `upCount: long`
@@ -349,9 +349,9 @@ spec 扩展 6 个交互字段（`upCount` / `downCount` / `commentCount` /
 
 ### Requirement: ApiResult 统一响应 Envelope
 
-所有 posts-interactions 端点（评论 4 + 投票 2 + 收藏 2 + 扩展后的 `GET /api/posts/{id}`）必须复用 `com.wanderchina.auth.dto.ApiResult<T>` record `{ code, message, data, traceId }`，对齐 [`api-conventions.md §1`](../../conventions/api-conventions.md)：
+所有 posts-interactions 端点（评论 4 + 投票 2 + 收藏 2 + 扩展后的 `GET /api/posts/{id}`）MUST 复用 `com.wanderchina.auth.dto.ApiResult<T>` record `{ code, message, data, traceId }`，对齐 [`api-conventions.md §1`](../../conventions/api-conventions.md)：
 
-- `code` 必须等于 HTTP status
+- `code` MUST 等于 HTTP status
 - `data === null` 当且仅当失败（401 也保持 null，anti-enumeration）
 - `traceId` 从 MDC 读，缺失则新 UUID
 - `X-Trace-Id` 响应头 round-trip 与 body `traceId` 一致

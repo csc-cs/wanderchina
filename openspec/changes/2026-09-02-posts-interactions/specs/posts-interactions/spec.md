@@ -1,57 +1,24 @@
-# Posts Interactions Specification
+# Spec: posts-interactions（评论 / 投票 / 收藏）
 
-## Purpose
+> **Capability**: posts-interactions
+> **Change**: 2026-09-02-posts-interactions
+> **Version**: 1.0.0
+> **Last Updated**: 2026-09-02
+> **Related**: [proposal.md](../../proposal.md) / [design.md](../../design.md) / [tasks.md](../../tasks.md) / [canonical spec](../../../../specs/posts-interactions/spec.md)
 
-`posts-interactions` capability 为 wanderchina 帖子提供社区互动能力：
-评论（顶层 + 回复）、投票（UP / DOWN 切换）、收藏（toggle + 我的列表）。
+---
 
-与 `posts-backend` capability 解耦：posts-interactions 只通过 `postId`
-外键引用 posts 表，不在自身数据模型里复制帖子字段。本 capability 与
-`real-auth-backend` 共享 JWT cookie 主体身份。
+## ADDED Requirements
 
-`GET /api/posts/{id}` 端点（`posts-backend` 内）的响应 `PostVO` 被本
-spec 扩展 6 个交互字段（`upCount` / `downCount` / `commentCount` /
-`favoriteCount` / `userVote` / `userFavorited`），让帖子详情页一次
-拿全所有数据，避免客户端 N+1。
-
-### 核心交付
-
-1. **3 张新表** + UNIQUE 约束 + 索引（Flyway V4 / V5 / V6）
-2. **3 个新 entity** `Comment` / `PostVote` / `PostFavorite`，
-   均 `extends BaseEntity<Self>`
-3. **7 个新 HTTP 端点**：
-   - 评论：`GET /api/posts/{postId}/comments`、
-     `GET /api/posts/{postId}/comments/{commentId}/replies`、
-     `POST /api/posts/{postId}/comments`、
-     `DELETE /api/comments/{id}`
-   - 投票：`POST /api/posts/{postId}/vote`、
-     `GET /api/posts/{postId}/votes`
-   - 收藏：`POST /api/posts/{postId}/favorite`（toggle）、
-     `GET /api/users/me/favorites?page=&pageSize=`
-4. **扩展 `posts-backend` 的 `GET /api/posts/{id}` 响应**：
-   6 个交互字段一并返回
-5. **`ApiResult<T>` 统一响应 envelope** 复用 `posts-backend` 同款
-
-### Out of Scope
-
-- **Markdown 渲染**：评论 content 与帖子一样为 raw Markdown，前端渲染
-- **@mention / 通知**：评论的 `@username` 解析与推送通知
-- **举报 / 内容审核**：违规评论举报与封禁流
-- **实时广播 / WebSocket**：投票数变化、评论新增的实时推送
-- **订阅 / Feed**：用户关注作者后的新帖 feed
-- **评论编辑**：发布后仅软删，不支持编辑
-- **PostVO 列表端点同步**：分页列表 `GET /api/posts` 的 PostVO
-  是否包含交互字段，本次**仅扩展详情**，列表留待后续 change 单独决策
-
-## Requirements
+本次 change 新增以下 Requirements，完整文本与 canonical 一致；本文件为 change 归档视图。
 
 ### Requirement: 评论发布
 
-`POST /api/posts/{postId}/comments` 必须支持发布顶层评论与回复。
+`POST /api/posts/{postId}/comments` MUST 支持发布顶层评论与回复。
 请求体 `{ content: string, parentCommentId: number | null }`：
 
 - `parentCommentId` 为 null → 顶层评论
-- `parentCommentId` 非 null → 该 commentId 必须是同一个 `postId` 下的
+- `parentCommentId` 非 null → 该 commentId MUST 是同一个 `postId` 下的
   现有有效评论；否则 400
 - `content` 必填，1–2000 字符（`@NotBlank` + `@Size(max=2000)`），超长 400
 - 缺 JWT → 401（anti-enumeration envelope）
@@ -104,7 +71,7 @@ spec 扩展 6 个交互字段（`upCount` / `downCount` / `commentCount` /
 
 ### Requirement: 评论查询
 
-评论查询走两个分层 endpoint：
+评论查询 MUST 走两个分层 endpoint：
 
 - `GET /api/posts/{postId}/comments?page=1&pageSize=20` →
   顶层评论分页（`parent_comment_id IS NULL`），
@@ -145,7 +112,7 @@ spec 扩展 6 个交互字段（`upCount` / `downCount` / `commentCount` /
 
 ### Requirement: 评论软删
 
-`DELETE /api/comments/{id}` 由评论作者软删（写 `deleted_at`）。
+`DELETE /api/comments/{id}` MUST 由评论作者软删（写 `deleted_at`）。
 
 - 缺 JWT → 401
 - 评论非作者 → 403
@@ -171,7 +138,7 @@ spec 扩展 6 个交互字段（`upCount` / `downCount` / `commentCount` /
 
 ### Requirement: 投票
 
-`POST /api/posts/{postId}/vote` 一人一票（`UNIQUE (post_id, user_id)` 在 `post_votes` 表）。
+`POST /api/posts/{postId}/vote` MUST 一人一票（`UNIQUE (post_id, user_id)` 在 `post_votes` 表）。
 请求体 `{ voteType: 'up' | 'down' }`：
 
 | 当前状态 | 操作 | 行为 |
@@ -227,7 +194,7 @@ spec 扩展 6 个交互字段（`upCount` / `downCount` / `commentCount` /
 
 ### Requirement: 投票统计
 
-`GET /api/posts/{postId}/votes` 返回当前帖子的投票计数与当前用户已投票类型（匿名时 `userVote === null`）。
+`GET /api/posts/{postId}/votes` MUST 返回当前帖子的投票计数与当前用户已投票类型（匿名时 `userVote === null`）。
 
 - 匿名可读（published 帖子）
 - draft 帖子投票统计：作者可读，其他人 401
@@ -248,7 +215,7 @@ spec 扩展 6 个交互字段（`upCount` / `downCount` / `commentCount` /
 
 ### Requirement: 收藏 toggle
 
-`POST /api/posts/{postId}/favorite` 在当前用户与帖子之间切换收藏关系：
+`POST /api/posts/{postId}/favorite` MUST 在当前用户与帖子之间切换收藏关系：
 
 - 不存在 → 创建 + 返回 `{ favorited: true, favoriteCount: <new> }`
 - 已收藏 → 软删（写 `deleted_at`） + 返回 `{ favorited: false, favoriteCount: <new> }`
@@ -277,7 +244,7 @@ spec 扩展 6 个交互字段（`upCount` / `downCount` / `commentCount` /
 
 ### Requirement: 我的收藏列表
 
-`GET /api/users/me/favorites?page=1&pageSize=20` 返回当前用户收藏的帖子列表（按 `post_favorites.created_at DESC`）：
+`GET /api/users/me/favorites?page=1&pageSize=20` MUST 返回当前用户收藏的帖子列表（按 `post_favorites.created_at DESC`）：
 
 - 缺 JWT → 401
 - 分页参数非法（`page<1`、`pageSize>100`、`pageSize<1`）→ 400
@@ -304,7 +271,7 @@ spec 扩展 6 个交互字段（`upCount` / `downCount` / `commentCount` /
 
 ### Requirement: 帖子详情合并交互字段
 
-修改 `posts-backend` 的 `GET /api/posts/{id}` 响应：
+系统 MUST 修改 `posts-backend` 的 `GET /api/posts/{id}` 响应：
 `PostVO` 在原有字段基础上新增 6 个字段：
 
 - `upCount: long`
@@ -349,9 +316,9 @@ spec 扩展 6 个交互字段（`upCount` / `downCount` / `commentCount` /
 
 ### Requirement: ApiResult 统一响应 Envelope
 
-所有 posts-interactions 端点（评论 4 + 投票 2 + 收藏 2 + 扩展后的 `GET /api/posts/{id}`）必须复用 `com.wanderchina.auth.dto.ApiResult<T>` record `{ code, message, data, traceId }`，对齐 [`api-conventions.md §1`](../../conventions/api-conventions.md)：
+所有 posts-interactions 端点（评论 4 + 投票 2 + 收藏 2 + 扩展后的 `GET /api/posts/{id}`）MUST 复用 `com.wanderchina.auth.dto.ApiResult<T>` record `{ code, message, data, traceId }`，对齐 [`api-conventions.md §1`](../../conventions/api-conventions.md)：
 
-- `code` 必须等于 HTTP status
+- `code` MUST 等于 HTTP status
 - `data === null` 当且仅当失败（401 也保持 null，anti-enumeration）
 - `traceId` 从 MDC 读，缺失则新 UUID
 - `X-Trace-Id` 响应头 round-trip 与 body `traceId` 一致
@@ -382,17 +349,3 @@ spec 扩展 6 个交互字段（`upCount` / `downCount` / `commentCount` /
 - **THEN** HTTP 404，`data === null`
 
 ---
-
-## 版本与关联
-
-**版本**: 0.1.0
-**最后更新**: 2026-09-02
-
-**关联**:
-
-- [`proposal.md`](../../changes/2026-09-02-posts-interactions/proposal.md) — 本 change 的 proposal
-- [`real-auth-backend/spec.md`](../real-auth-backend/spec.md) — JWT 用户身份来源（缺 cookie → 401 共用 anti-enumeration envelope）
-- [`posts-backend/spec.md`](../posts-backend/spec.md) — Post / PostVO 主契约；本 spec 扩展 `PostVO` 6 字段
-- [`api-conventions.md`](../../conventions/api-conventions.md) — §1 envelope / §2 错误码 / §3 anti-enumeration
-- [`database-conventions.md`](../../conventions/database-conventions.md) — §1 BaseEntity / §2 字段约定 / §5 Flyway / §6 索引
-- [`backend-conventions.md`](../../conventions/backend-conventions.md) — §1–§6 通用约定
