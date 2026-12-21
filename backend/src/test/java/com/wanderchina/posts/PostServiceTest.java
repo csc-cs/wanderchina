@@ -3,6 +3,7 @@ package com.wanderchina.posts;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.wanderchina.auth.AuthApplication;
 import com.wanderchina.auth.domain.User;
 import com.wanderchina.auth.domain.UserStatus;
 import com.wanderchina.auth.exception.UnauthorizedException;
@@ -36,7 +37,8 @@ import org.springframework.transaction.annotation.Transactional;
  * scenarios in here. Uses real PostgreSQL via Testcontainers in CI; locally
  * runs against the dev profile's database.
  */
-@SpringBootTest
+@SpringBootTest(classes = AuthApplication.class)
+@Transactional
 class PostServiceTest {
 
     @Autowired private PostService postService;
@@ -47,10 +49,16 @@ class PostServiceTest {
     private Long bobId;
 
     @BeforeEach
-    @Transactional
     void seed() {
-        // Clean slate per test (Flyway is responsible for schema).
+        // Clean slate per test (Flyway owns the schema). Child tables first:
+        // the FK constraints block deleting a parent row that a leftover
+        // comment / vote / favorite still points at. Only the @x.com users
+        // these tests create are removed — the demo seeder's users stay.
+        em.createNativeQuery("DELETE FROM post_votes").executeUpdate();
+        em.createNativeQuery("DELETE FROM post_favorites").executeUpdate();
+        em.createNativeQuery("DELETE FROM comments").executeUpdate();
         em.createNativeQuery("DELETE FROM posts").executeUpdate();
+        em.createNativeQuery("DELETE FROM users WHERE email LIKE '%@x.com'").executeUpdate();
 
         aliceId = createUser("alice", "alice@x.com");
         bobId = createUser("bob", "bob@x.com");

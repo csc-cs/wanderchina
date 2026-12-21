@@ -2,6 +2,7 @@ package com.wanderchina.posts;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.wanderchina.auth.AuthApplication;
 import com.wanderchina.auth.domain.User;
 import com.wanderchina.auth.domain.UserStatus;
 import com.wanderchina.posts.dto.CommentVO;
@@ -22,7 +23,8 @@ import org.springframework.transaction.annotation.Transactional;
  * Happy-path coverage for {@code posts-interactions} §Requirement: 评论发布.
  * Mirrors {@link PostServiceTest}'s dev-DB / seed-user style.
  */
-@SpringBootTest
+@SpringBootTest(classes = AuthApplication.class)
+@Transactional
 class CommentServiceTest {
 
     @Autowired private PostService postService;
@@ -32,10 +34,16 @@ class CommentServiceTest {
     private Long aliceId;
 
     @BeforeEach
-    @Transactional
     void seed() {
+        // Clean slate per test (Flyway owns the schema). Child tables first:
+        // the FK constraints block deleting a parent row that a leftover
+        // comment / vote / favorite still points at. Only the @x.com users
+        // these tests create are removed — the demo seeder's users stay.
+        em.createNativeQuery("DELETE FROM post_votes").executeUpdate();
+        em.createNativeQuery("DELETE FROM post_favorites").executeUpdate();
         em.createNativeQuery("DELETE FROM comments").executeUpdate();
         em.createNativeQuery("DELETE FROM posts").executeUpdate();
+        em.createNativeQuery("DELETE FROM users WHERE email LIKE '%@x.com'").executeUpdate();
         aliceId = createUser("alice-c", "alice-c@x.com");
     }
 

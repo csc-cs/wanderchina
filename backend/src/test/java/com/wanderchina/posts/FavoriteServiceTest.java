@@ -2,6 +2,7 @@ package com.wanderchina.posts;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.wanderchina.auth.AuthApplication;
 import com.wanderchina.auth.domain.User;
 import com.wanderchina.auth.domain.UserStatus;
 import com.wanderchina.posts.dto.CreatePostRequest;
@@ -20,7 +21,8 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Happy-path coverage for {@code posts-interactions} §Requirement: 收藏 toggle.
  */
-@SpringBootTest
+@SpringBootTest(classes = AuthApplication.class)
+@Transactional
 class FavoriteServiceTest {
 
     @Autowired private PostService postService;
@@ -31,10 +33,16 @@ class FavoriteServiceTest {
     private Long postId;
 
     @BeforeEach
-    @Transactional
     void seed() {
+        // Clean slate per test (Flyway owns the schema). Child tables first:
+        // the FK constraints block deleting a parent row that a leftover
+        // comment / vote / favorite still points at. Only the @x.com users
+        // these tests create are removed — the demo seeder's users stay.
+        em.createNativeQuery("DELETE FROM post_votes").executeUpdate();
         em.createNativeQuery("DELETE FROM post_favorites").executeUpdate();
+        em.createNativeQuery("DELETE FROM comments").executeUpdate();
         em.createNativeQuery("DELETE FROM posts").executeUpdate();
+        em.createNativeQuery("DELETE FROM users WHERE email LIKE '%@x.com'").executeUpdate();
         aliceId = createUser("alice-f", "alice-f@x.com");
         PostVO created = postService.create(
                 new CreatePostRequest("F", "body", null, null, null), aliceId, "t-fav-1");
@@ -50,6 +58,13 @@ class FavoriteServiceTest {
         FavoriteToggleVO second = favoriteService.toggle(postId, aliceId, "t");
         assertThat(second.favorited()).isFalse();
         assertThat(second.favoriteCount()).isZero();
+
+        // Re-favoriting after a cancel must work: the cancelled row used to
+        // stay behind as a soft delete and still held the
+        // UNIQUE(post_id, user_id) key, so this insert blew up.
+        FavoriteToggleVO third = favoriteService.toggle(postId, aliceId, "t");
+        assertThat(third.favorited()).isTrue();
+        assertThat(third.favoriteCount()).isEqualTo(1L);
     }
 
     private Long createUser(String username, String email) {
