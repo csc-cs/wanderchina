@@ -54,12 +54,42 @@ Bound via `app.*` in `application.yml`, overrideable by env:
 | `AWS_REGION`     | AWS SDK                  | required in `prod` profile     |
 | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | AWS SDK | prod only |
 | `SPRING_DATASOURCE_URL` / `_USERNAME` / `_PASSWORD` | Postgres | any profile |
+| `APP_MAIL_SMTP_HOST` | `app.mail.smtp.host` | staging only; default `smtp.sendgrid.net` |
+| `APP_MAIL_SMTP_PORT` | `app.mail.smtp.port` | staging only; default `587` |
+| `APP_MAIL_SMTP_USERNAME` | `app.mail.smtp.username` | staging only; **required** — startup fails if blank |
+| `APP_MAIL_SMTP_PASSWORD` | `app.mail.smtp.password` | staging only; **required** — startup fails if blank |
+| `APP_MAIL_SMTP_START_TLS` | `app.mail.smtp.start-tls` | staging only; default `true` |
 
 ## Profiles
 
 - **`dev`** — console mail, demo seeder, debug logging, `COOKIE_SECURE=false`
-- **`staging`** — SMTP mail, no seeder, info logging
+- **`staging`** — SMTP mail, no seeder, info logging; fails fast if `APP_MAIL_SMTP_USERNAME`/`PASSWORD` missing
 - **`prod`** — SES mail, no seeder, warn+ logging, `COOKIE_SECURE=true`
+
+## Staging 真邮件验证与运维
+
+本地验证 staging 邮件投递（无需真实 SMTP 凭据）：
+
+```bash
+# 1. 起 Mailpit（本地 SMTP sink，SMTP :1025 / Web UI :8025）
+docker compose --profile mail up -d mailpit
+
+# 2. 以 staging profile + 指向 Mailpit 的凭据启动后端
+SPRING_PROFILES_ACTIVE=staging \
+APP_MAIL_SMTP_HOST=localhost APP_MAIL_SMTP_PORT=1025 \
+APP_MAIL_SMTP_USERNAME=test APP_MAIL_SMTP_PASSWORD=test \
+APP_MAIL_SMTP_START_TLS=false \
+mvn spring-boot:run
+
+# 3. 注册后在 http://localhost:8025 查看邮件，取出 6 位验证码完成 verify-email
+```
+
+运维提示：
+
+- **凭据轮换**：在部署层替换 `APP_MAIL_SMTP_USERNAME` / `APP_MAIL_SMTP_PASSWORD` 并重启实例即可，无需改代码。
+- **凭据吊销**：撤销供应商侧 API key 后重启；过渡期注册仍返回 200（best-effort），但邮件发不出，需监控 `MAIL_FINAL_FAILURE` 日志。
+- **供应商速率限制**：best-effort 语义下用户可能"注册成功但收不到码"，请监控 `MAIL_FINAL_FAILURE` 与供应商额度告警。
+- **回滚**：代码已合并未部署 → revert 本改动；已部署且 fail-fast 启动失败 → 补齐 env 重启，或临时切回 `dev` profile（console 邮件）应急，无数据库回滚。
 
 ## Project layout
 
