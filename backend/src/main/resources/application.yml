@@ -72,7 +72,7 @@ app:
       path: /
       max-age-seconds: 900
   mail:
-    from: no-reply@wanderchina.com
+    from: ${APP_MAIL_FROM:no-reply@wanderchina.com}
     retry:
       max-attempts: 3
       initial-backoff-ms: 1000
@@ -137,6 +137,12 @@ spring:
 app:
   mail:
     sender-type: smtp             # SmtpMailSender (SendGrid / SMTP)
+    smtp:
+      host: ${APP_MAIL_SMTP_HOST:smtp.sendgrid.net}
+      port: ${APP_MAIL_SMTP_PORT:587}
+      username: ${APP_MAIL_SMTP_USERNAME:}
+      password: ${APP_MAIL_SMTP_PASSWORD:}
+      start-tls: ${APP_MAIL_SMTP_START_TLS:true}
   cors:
     extra-allowed-origins: []
 

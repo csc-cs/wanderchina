@@ -10,6 +10,7 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 
 /**
  * Staging-profile mail sender — talks to a real SMTP relay (SendGrid / Mailgun /
@@ -55,6 +56,14 @@ public class SmtpMailSender implements MailSender {
     // ── Property wiring ────────────────────────────────────────────────────
     @jakarta.annotation.PostConstruct
     void init() {
+        // Fail fast: staging SMTP auth is mandatory. host/port have sane defaults,
+        // so only username/password are validated here (see spec §staging SMTP 配置绑定).
+        if (!StringUtils.hasText(username)) {
+            throw new IllegalStateException("app.mail.smtp.username must be set in staging profile");
+        }
+        if (!StringUtils.hasText(password)) {
+            throw new IllegalStateException("app.mail.smtp.password must be set in staging profile");
+        }
         delegate.setHost(host);
         delegate.setPort(port);
         delegate.setUsername(username);
