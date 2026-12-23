@@ -46,6 +46,12 @@ export interface HotSpotItem {
   loved_by_count?: number;
   loved_by_country?: string;
   english_guide?: boolean;
+  /** One-line hook shown on detail surfaces. */
+  highlight?: string;
+  /** Best season / time of day to visit (natural language). */
+  best_season?: string;
+  /** Practical tip to avoid a common pitfall. */
+  tip?: string;
 }
 
 export interface HotSpotsData {

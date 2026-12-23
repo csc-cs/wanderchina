@@ -14,6 +14,13 @@ export const CITY_COLOR_MAP: Record<string, CityColor> = {
   guilin:     { bg: 'bg-sky-100',     text: 'text-sky-700',     accent: '#0369A1' },
   lijiang:    { bg: 'bg-violet-100',  text: 'text-violet-700',  accent: '#6D28D9' },
   sanya:      { bg: 'bg-orange-100',  text: 'text-orange-700',  accent: '#C2410C' },
+  chongqing:    { bg: 'bg-red-100',     text: 'text-red-700',     accent: '#B91C1C' },
+  nanjing:      { bg: 'bg-purple-100',  text: 'text-purple-700',  accent: '#7C3AED' },
+  suzhou:       { bg: 'bg-lime-100',    text: 'text-lime-700',    accent: '#4D7C0F' },
+  xiamen:       { bg: 'bg-cyan-100',    text: 'text-cyan-700',    accent: '#0E7490' },
+  qingdao:      { bg: 'bg-blue-100',    text: 'text-blue-700',    accent: '#1D4ED8' },
+  zhangjiajie:  { bg: 'bg-green-100',   text: 'text-green-700',   accent: '#15803D' },
+  dali:         { bg: 'bg-fuchsia-100', text: 'text-fuchsia-700', accent: '#A21CAF' },
 };
 
 // Default fallback for unknown city_code
