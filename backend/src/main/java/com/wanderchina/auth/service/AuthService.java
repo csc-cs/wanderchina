@@ -18,7 +18,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Auth orchestration — 4 endpoints (register / verify-email / login / me) +
@@ -61,6 +66,7 @@ public class AuthService {
     private final VerificationCodeGenerator codeGenerator;
     private final MailService mailService;
     private final RateLimitService rateLimit;
+    private final PlatformTransactionManager txManager;
     private final Clock clock;
 
     @Autowired
@@ -68,8 +74,10 @@ public class AuthService {
                        PasswordHasher passwordHasher,
                        VerificationCodeGenerator codeGenerator,
                        MailService mailService,
-                       RateLimitService rateLimit) {
-        this(userRepo, passwordHasher, codeGenerator, mailService, rateLimit, Clock.system());
+                       RateLimitService rateLimit,
+                       PlatformTransactionManager txManager) {
+        this(userRepo, passwordHasher, codeGenerator, mailService, rateLimit,
+             txManager, Clock.system());
     }
 
     /** Test-only constructor — allows a fixed Clock. */
@@ -78,12 +86,14 @@ public class AuthService {
                 VerificationCodeGenerator codeGenerator,
                 MailService mailService,
                 RateLimitService rateLimit,
+                PlatformTransactionManager txManager,
                 Clock clock) {
         this.userRepo = userRepo;
         this.passwordHasher = passwordHasher;
         this.codeGenerator = codeGenerator;
         this.mailService = mailService;
         this.rateLimit = rateLimit;
+        this.txManager = txManager;
         this.clock = clock;
     }
 
@@ -168,13 +178,12 @@ public class AuthService {
         // Wrong code → increment attempt counter; on 5th → lock
         if (!codeMatches(req.verificationCode(), user.getVerificationCode())) {
             int attempts = user.getVerificationCodeAttempts() + 1;
-            user.setVerificationCodeAttempts(attempts);
-            if (attempts >= LOCK_AFTER_CODE_ATTEMPTS) {
-                user.transitionToLocked(clock.now().plusSeconds(LOCK_DURATION_SECONDS));
-                userRepo.save(user);
+            boolean willLock = attempts >= LOCK_AFTER_CODE_ATTEMPTS;
+            // Same rollback concern as login: persist the counter out-of-band.
+            persistFailedVerificationAfterCompletion(user.getId());
+            if (willLock) {
                 throw new AccountLockedException(traceId, LOCK_DURATION_SECONDS);
             }
-            userRepo.save(user);
             throw new UnauthorizedException("verify-email failed", traceId);
         }
 
@@ -226,13 +235,15 @@ public class AuthService {
         // active (or just-unlocked) → bcrypt verify
         if (!passwordHasher.matches(req.password(), user.getPasswordHash())) {
             int attempts = user.getFailedLoginAttempts() + 1;
-            user.setFailedLoginAttempts(attempts);
-            if (attempts >= LOCK_AFTER_FAILED_ATTEMPTS) {
-                user.transitionToLocked(clock.now().plusSeconds(LOCK_DURATION_SECONDS));
-                userRepo.save(user);
+            boolean willLock = attempts >= LOCK_AFTER_FAILED_ATTEMPTS;
+            // Persist the failed attempt independently of this transaction: the
+            // exception thrown below rolls back the current transaction, so a
+            // plain save() of the mutated user would be rolled back too and the
+            // lockout counter would silently never advance.
+            persistFailedLoginAfterCompletion(user.getId());
+            if (willLock) {
                 throw new AccountLockedException(traceId, LOCK_DURATION_SECONDS);
             }
-            userRepo.save(user);
             throw new UnauthorizedException("login failed", traceId);
         }
 
@@ -261,6 +272,42 @@ public class AuthService {
     }
 
     // ── Helpers ────────────────────────────────────────────────────────────
+
+    /**
+     * Persist a failed-login increment once the current transaction finishes.
+     * Registered as a {@link TransactionSynchronization} because the caller
+     * throws immediately afterwards (rolling back its own transaction, and
+     * therefore releasing the pessimistic row lock from
+     * {@code findByEmailForUpdate}); the counter is then written in a fresh
+     * {@code REQUIRES_NEW} transaction, at which point the lock is free.
+     */
+    private void persistFailedLoginAfterCompletion(Long userId) {
+        registerCounterPersistence(() ->
+            userRepo.recordFailedLogin(userId, LOCK_AFTER_FAILED_ATTEMPTS,
+                UserStatus.locked, clock.now().plusSeconds(LOCK_DURATION_SECONDS)));
+    }
+
+    private void persistFailedVerificationAfterCompletion(Long userId) {
+        registerCounterPersistence(() ->
+            userRepo.recordFailedVerification(userId, LOCK_AFTER_CODE_ATTEMPTS,
+                UserStatus.locked, clock.now().plusSeconds(LOCK_DURATION_SECONDS)));
+    }
+
+    private void registerCounterPersistence(Runnable writer) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            // No active transaction (defensive fallback) — write immediately.
+            new TransactionTemplate(txManager).executeWithoutResult(tx -> writer.run());
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                TransactionTemplate tt = new TransactionTemplate(txManager);
+                tt.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+                tt.executeWithoutResult(tx -> writer.run());
+            }
+        });
+    }
 
     private void checkRateLimit(String op, String email, String clientIp) {
         RateLimitResult ipResult = rateLimit.check(op, BucketType.IP, clientIp);
