@@ -21,6 +21,21 @@ export const CITY_COLOR_MAP: Record<string, CityColor> = {
   qingdao:      { bg: 'bg-blue-100',    text: 'text-blue-700',    accent: '#1D4ED8' },
   zhangjiajie:  { bg: 'bg-green-100',   text: 'text-green-700',   accent: '#15803D' },
   dali:         { bg: 'bg-fuchsia-100', text: 'text-fuchsia-700', accent: '#A21CAF' },
+  guangzhou:      { bg: 'bg-pink-100',     text: 'text-pink-700',     accent: '#BE185D' },
+  shenzhen:       { bg: 'bg-gray-100',     text: 'text-gray-700',     accent: '#374151' },
+  wuhan:          { bg: 'bg-yellow-100',   text: 'text-yellow-700',   accent: '#A16207' },
+  changsha:       { bg: 'bg-neutral-100',  text: 'text-neutral-700',  accent: '#404040' },
+  kunming:        { bg: 'bg-green-100',    text: 'text-green-700',    accent: '#15803D' },
+  lhasa:          { bg: 'bg-stone-100',    text: 'text-stone-700',    accent: '#57534E' },
+  harbin:         { bg: 'bg-cyan-100',     text: 'text-cyan-700',     accent: '#0E7490' },
+  dalian:         { bg: 'bg-blue-100',     text: 'text-blue-700',     accent: '#1D4ED8' },
+  huangshan:      { bg: 'bg-emerald-100',  text: 'text-emerald-700',  accent: '#047857' },
+  luoyang:        { bg: 'bg-amber-100',    text: 'text-amber-700',    accent: '#B45309' },
+  dunhuang:       { bg: 'bg-orange-100',   text: 'text-orange-700',   accent: '#C2410C' },
+  guiyang:        { bg: 'bg-teal-100',     text: 'text-teal-700',     accent: '#0F766E' },
+  xishuangbanna:  { bg: 'bg-lime-100',     text: 'text-lime-700',     accent: '#4D7C0F' },
+  shangrila:      { bg: 'bg-violet-100',   text: 'text-violet-700',   accent: '#6D28D9' },
+  beihai:         { bg: 'bg-sky-100',      text: 'text-sky-700',      accent: '#0369A1' },
 };
 
 // Default fallback for unknown city_code

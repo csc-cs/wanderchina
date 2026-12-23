@@ -55,6 +55,7 @@ export function ExploreCard({ item, onPreview }: ExploreCardProps) {
             src={item.cover_url}
             alt={item.title}
             fill
+            unoptimized
             sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 25vw"
             className="object-cover group-hover:scale-105 transition-transform duration-300 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
             onError={() => setImgError(true)}

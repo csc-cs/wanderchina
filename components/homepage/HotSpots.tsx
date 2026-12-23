@@ -110,6 +110,7 @@ function SpotCard({ spot, compact = false }: { spot: HotSpotItem; compact?: bool
           src={spot.cover_url}
           alt={spot.name_en}
           fill
+          unoptimized
           sizes={compact ? '70vw' : '(max-width: 1024px) 50vw, 25vw'}
           className="object-cover group-hover:scale-110 transition-transform duration-500 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
           onError={() => {

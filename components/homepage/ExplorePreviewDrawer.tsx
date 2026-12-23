@@ -60,6 +60,7 @@ export function ExplorePreviewDrawer({ item, onClose }: ExplorePreviewDrawerProp
             src={item.cover_url}
             alt={item.title}
             fill
+            unoptimized
             sizes="(max-width: 768px) 100vw, 28rem"
             className="object-cover"
           />

@@ -18,7 +18,7 @@ export function CityQuickEntry() {
             Where will you go first?
           </h2>
           <p className="text-brand-muted">
-            Eight cities loved by travelers from around the world.
+            {CITIES.length} cities loved by travelers from around the world.
           </p>
         </div>
         <Link
@@ -70,6 +70,7 @@ function CityCard({ code, nameEn, nameZh, tagline, coverUrl }: CityCardProps) {
           src={coverUrl}
           alt={nameEn}
           fill
+          unoptimized
           sizes="(max-width: 768px) 40vw, (max-width: 1024px) 50vw, 25vw"
           className="object-cover group-hover:scale-110 transition-transform duration-500 motion-reduce:transition-none"
           onError={() => setImgError(true)}

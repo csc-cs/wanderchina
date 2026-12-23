@@ -94,6 +94,7 @@ export function HotPosts() {
               src={post.cover_url}
               alt={post.title}
               fill
+              unoptimized
               sizes="85vw"
               className="object-cover"
             />
@@ -128,6 +129,7 @@ function FeaturedPostCard({ post }: { post: HotPostItem }) {
         alt={post.title}
         fill
         priority
+        unoptimized
         sizes="(max-width: 1024px) 100vw, 66vw"
         className="object-cover group-hover:scale-105 transition-transform duration-500"
       />
@@ -165,6 +167,7 @@ function SmallPostCard({ post, compact = false }: { post: HotPostItem; compact?:
         src={post.cover_url}
         alt={post.title}
         fill
+        unoptimized
         sizes={compact ? '16vw' : '33vw'}
         className="object-cover group-hover:scale-105 transition-transform duration-500"
       />

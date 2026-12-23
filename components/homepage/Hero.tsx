@@ -28,6 +28,7 @@ export function Hero({ onAiClick }: HeroProps) {
           alt="China landscape"
           fill
           priority
+          unoptimized
           sizes="100vw"
           className="object-cover motion-reduce:animate-none"
           onError={(e) => {

@@ -93,3 +93,17 @@ export interface ExplorePostItem extends ExploreItemBase {
 }
 
 export type ExploreItem = ExploreSpotItem | ExplorePostItem;
+
+// ===== City guide content (from lib/data/city-guides.ts) =====
+export interface CityGuideContent {
+  /** 2-4 sentence English intro for overseas travelers. */
+  intro: string;
+  /** Best season / time to visit, natural language. */
+  best_season: string;
+  /** Must-see / must-do items (3-5). */
+  highlights: string[];
+  /** Practical tips (2-4): transport / pitfalls / booking. */
+  tips: string[];
+}
+
+export type CityGuideMap = Record<string, CityGuideContent>;

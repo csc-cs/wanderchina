@@ -35,10 +35,10 @@ export function Footer() {
           <div>
             <h4 className="text-sm font-semibold mb-3 text-brand-ink">Cities</h4>
             <ul className="space-y-2 text-sm text-brand-muted">
-              <li><Link href="/city/beijing" className="hover:text-brand-primary">Beijing</Link></li>
-              <li><Link href="/city/shanghai" className="hover:text-brand-primary">Shanghai</Link></li>
-              <li><Link href="/city/xian" className="hover:text-brand-primary">Xi&apos;an</Link></li>
-              <li><Link href="/city/chengdu" className="hover:text-brand-primary">Chengdu</Link></li>
+              <li><Link href="/guides/beijing" className="hover:text-brand-primary">Beijing</Link></li>
+              <li><Link href="/guides/shanghai" className="hover:text-brand-primary">Shanghai</Link></li>
+              <li><Link href="/guides/xian" className="hover:text-brand-primary">Xi&apos;an</Link></li>
+              <li><Link href="/guides/chengdu" className="hover:text-brand-primary">Chengdu</Link></li>
             </ul>
           </div>
 

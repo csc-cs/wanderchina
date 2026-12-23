@@ -9,6 +9,7 @@
     "lint": "next lint",
     "smoke:auth": "node scripts/smoke-auth.mjs",
     "check:keys": "node scripts/check-query-keys.mjs",
+    "check:data": "node scripts/check-data-consistency.mjs",
     "generate:api": "openapi-typescript http://localhost:8080/v3/api-docs -o types/api.d.ts"
   },
   "dependencies": {
