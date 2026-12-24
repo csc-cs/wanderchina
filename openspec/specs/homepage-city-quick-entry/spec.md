@@ -7,63 +7,61 @@ The City Quick Entry section renders eight MVP city cards that link to each city
 
 ### Requirement: Eight MVP City Cards
 
-The system MUST render exactly eight city cards (Beijing / Shanghai / Xi'an / Chengdu / Chongqing / Hangzhou / Guangzhou / Xiamen), each linking to its respective `/guides/{code}` route.
+系统必须（MUST）在首页城市快捷入口区块动态渲染 `config/cities.ts` 中的**全部城市卡片**（当前 15 城、扩充后 30 城，非固定 8 城），每个卡片链接到对应城市的 `/guides/{code}` 详情页（该页面由 `travel-guides-pages` capability 实现）。
 
 #### Scenario: Desktop Renders Four By Two Grid
 
-- **WHEN** user views on viewport ≥ 1024px
-- **THEN** 8 cards display in a 4×2 grid with 16px gap (`grid-cols-4 gap-4`)
-- **AND** each card is square (`aspect-square`)
-- **AND** section-level LCP < 1.5s
+- **WHEN** 用户视口 ≥ 1024px
+- **THEN** 全部城市卡片以 4 列网格渲染（`grid-cols-4 gap-4`，行数随城市数量增长，不再固定 2 行）
+- **AND** 每张卡片为正方形（`aspect-square`）
 
 #### Scenario: Tablet Renders Two By Four Grid
 
-- **WHEN** user views on viewport 768-1023px
-- **THEN** 8 cards display in a 2×4 grid with 16px gap
+- **WHEN** 用户视口在 768–1023px
+- **THEN** 全部城市卡片以 2 列网格渲染（`grid-cols-2 gap-4`，行数随城市数量增长，不再固定 4 行）
 
 #### Scenario: Mobile Renders Horizontal Scroll
 
-- **WHEN** user views on viewport < 768px
-- **THEN** 8 cards are arranged in a horizontally scrollable container (`snap-x snap-mandatory`)
-- **AND** approximately 2.5 cards are visible at any moment
-- **AND** touch targets are ≥ 44×44px
+- **WHEN** 用户视口 < 768px
+- **THEN** 全部城市卡片在横向滚动容器中渲染（`snap-x snap-mandatory`）
+- **AND** 单屏约可见 2.5 张卡片
+- **AND** 触控目标 ≥ 44×44px
 
 #### Scenario: User Clicks City Card
 
-- **WHEN** user clicks the "Beijing" card
-- **THEN** the browser navigates to `/guides/beijing` (same tab)
-- **AND** Next.js `<Link>` prefetch is hit, navigation completes < 200ms
+- **WHEN** 用户点击任意城市卡片（如「北京」卡片）
+- **THEN** 浏览器导航到 `/guides/beijing`（同标签页）
+- **AND** 目标城市详情页返回 200（不再 404）
+- **AND** Next.js `<Link>` 预取命中
 
 #### Scenario: User Hovers City Card
 
-- **WHEN** user moves the mouse over any card
-- **THEN** the background color deepens (e.g. `bg-rose-50` → `bg-rose-100`)
-- **AND** the emoji icon scales to 1.05 (`group-hover:scale-105`)
-- **AND** the transition completes in 200ms
+- **WHEN** 用户鼠标悬停任意卡片
+- **THEN** 卡片上浮并加深阴影（`hover:-translate-y-1 hover:shadow-2xl`）
+- **AND** 封面图缩放（`group-hover:scale-110`）
 
 #### Scenario: City Record Missing Chinese Name
 
-- **WHEN** `config/cities.ts` has an entry without `name_zh`
-- **THEN** only the English name is rendered for that card (no error thrown)
-- **AND** the browser console logs a single `warn`: `[CityQuickEntry] Missing name_zh for city: {code}`
-- **AND** the other 7 cards render normally
+- **WHEN** `config/cities.ts` 中某条记录缺少 `name_zh`
+- **THEN** 该卡片仅渲染英文名（不抛错）
+- **AND** 浏览器控制台输出一条 `warn`：`[CityQuickEntry] Missing name_zh for city: {code}`
+- **AND** 其余卡片正常渲染
 
 #### Scenario: Target City Guide Returns 404
 
-- **WHEN** user clicks a card whose `/guides/{code}` route returns 404
-- **THEN** Next.js renders its built-in 404 page
-- **AND** the card itself does not error
-- **AND** the browser back button returns to the homepage
+- **WHEN** 用户点击某张卡片，且其 `/guides/{code}` 路由因目标城市 code 非法而返回 404
+- **THEN** Next.js 渲染内置 404 页
+- **AND** 卡片本身不报错
+- **AND** 浏览器返回键可回到首页
+
+#### Scenario: Section Subtitle Reflects City Count
+
+- **WHEN** 城市快捷入口区块渲染
+- **THEN** 副标题文案随 `CITIES.length` 动态生成（不再硬编码「Eight cities」）
 
 #### Scenario: Keyboard Navigation
 
-- **WHEN** user presses Tab to focus cards
-- **THEN** the 8 cards receive focus in left-to-right, top-to-bottom order
-- **AND** focus rings are visible (`focus-visible:ring-2`)
-- **AND** pressing Enter triggers navigation
-
----
-
-**版本**: 1.0.0  
-**最后更新**: 2026-08-24  
-**关联**: `proposal.md` / `design.md` / `tasks.md` / 已归档 `wanderchina-homepage/specs/wanderchina-homepage/spec.md`
+- **WHEN** 用户按 Tab 聚焦卡片
+- **THEN** 全部城市卡片按从左到右、从上到下顺序获得焦点
+- **AND** 焦点环可见（`focus-visible:ring-2`）
+- **AND** 按 Enter 触发导航

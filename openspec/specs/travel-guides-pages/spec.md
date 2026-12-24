@@ -1,10 +1,9 @@
-# Spec: travel-guides-pages（旅行攻略页面体系）
+# travel-guides-pages Specification
 
 ## Purpose
-
 本 capability 补齐首页早已承诺、但从未实现的攻略页面出口：`/guides`（总览）、`/guides/cities`（城市列表）、`/guides/[code]`（城市详情）、`/guides/spot/[spotId]`（景点详情）。首页组件（`CityQuickEntry` / `HotSpots` / `Explore` / `FeatureNav`）已写死指向这些路由的链接，但 `app/` 目录从未实现对应页面，导致用户点击即 404。本 capability 定义四个页面的渲染契约、城市介绍与景点详情的内容完整性契约，以及非法目标的 404 兜底契约；同时把已漂移的 `homepage-city-quick-entry`（8 城 → 15 城 → 30 城）同步修正，并纳入城市扩充与真实图片的内容契约。
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: 城市详情页
 
@@ -163,62 +162,6 @@
 - **WHEN** 某张封面图外链失效（404 / 超时）
 - **THEN** 该卡片展示灰底占位符（沿用首页 `onError` 模式）
 - **AND** 名称/评分等文字信息仍正常显示
-
-## MODIFIED Requirements
-
-### Requirement: Eight MVP City Cards
-
-系统必须（MUST）在首页城市快捷入口区块动态渲染 `config/cities.ts` 中的**全部城市卡片**（当前 15 城、扩充后 30 城，非固定 8 城），每个卡片链接到对应城市的 `/guides/{code}` 详情页（该页面由本 capability 实现）。
-
-#### Scenario: Desktop Renders Grid
-
-- **WHEN** 用户视口 ≥ 1024px
-- **THEN** 全部城市卡片以 4 列网格渲染（`grid-cols-4 gap-4`）
-- **AND** 每张卡片为正方形（`aspect-square`）
-
-#### Scenario: Tablet Renders Two Column Grid
-
-- **WHEN** 用户视口在 768–1023px
-- **THEN** 全部城市卡片以 2 列网格渲染（`grid-cols-2 gap-4`）
-
-#### Scenario: Mobile Renders Horizontal Scroll
-
-- **WHEN** 用户视口 < 768px
-- **THEN** 全部城市卡片在横向滚动容器中渲染（`snap-x snap-mandatory`）
-- **AND** 单屏约可见 2.5 张卡片
-- **AND** 触控目标 ≥ 44×44px
-
-#### Scenario: User Clicks City Card
-
-- **WHEN** 用户点击任意城市卡片（如「北京」卡片）
-- **THEN** 浏览器导航到 `/guides/beijing`（同标签页）
-- **AND** 目标城市详情页返回 200（不再 404）
-- **AND** Next.js `<Link>` 预取命中
-
-#### Scenario: User Hovers City Card
-
-- **WHEN** 用户鼠标悬停任意卡片
-- **THEN** 卡片上浮并加深阴影（`hover:-translate-y-1 hover:shadow-2xl`）
-- **AND** 封面图缩放（`group-hover:scale-110`）
-
-#### Scenario: City Record Missing Chinese Name
-
-- **WHEN** `config/cities.ts` 中某条记录缺少 `name_zh`
-- **THEN** 该卡片仅渲染英文名（不抛错）
-- **AND** 浏览器控制台输出一条 `warn`：`[CityQuickEntry] Missing name_zh for city: {code}`
-- **AND** 其余卡片正常渲染
-
-#### Scenario: Section Subtitle Reflects City Count
-
-- **WHEN** 城市快捷入口区块渲染
-- **THEN** 副标题文案随 `CITIES.length` 动态生成（不再硬编码「Eight cities」）
-
-#### Scenario: Keyboard Navigation
-
-- **WHEN** 用户按 Tab 聚焦卡片
-- **THEN** 全部卡片按从左到右、从上到下顺序获得焦点
-- **AND** 焦点环可见（`focus-visible:ring-2`）
-- **AND** 按 Enter 触发导航
 
 ---
 

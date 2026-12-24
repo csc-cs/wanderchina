@@ -99,7 +99,7 @@
 
 ## 12. 归档
 
-- [ ] 实现完成后 `openspec archive 2026-12-23-travel-guides-pages --yes`
+- [x] 实现完成后 `openspec archive 2026-12-23-travel-guides-pages --yes`
   （新增 travel-guides-pages capability + 完整块替换 homepage-city-quick-entry 的 Eight MVP City Cards）
   —— **待用户确认后执行归档**
 
